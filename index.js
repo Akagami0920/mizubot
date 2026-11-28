@@ -329,5 +329,5 @@ async function connectToWhatsApp() {
 process.on('unhandledRejection', (r) => logger.error(`Unhandled Rejection: ${r?.stack || r}`));
 process.on('uncaughtException', (e) => logger.error(`Uncaught Exception: ${e?.stack || e}`));
 
-console.log('Si encuentras un error, avísalo en https://github.com/opgbl/botstickers/issues\n');
+console.log('✦ Mizu 💧 Online/opgbl/botstickers/issues\n');
 connectToWhatsApp();

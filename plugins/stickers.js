@@ -19,16 +19,16 @@ ffmpeg.setFfmpegPath(require('../utils/ffmpegBin').resolveFfmpegPath());
 const MAX_STICKER_JOBS = 30;
 const FFMPEG_TIMEOUT = 2 * 60 * 1000;
 const DOWNLOAD_TIMEOUT = 2 * 60 * 1000;
-const MAX_VIDEO_DURATION = 12;
+const MAX_VIDEO_DURATION = 30;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const STICKER_SIZE = 512;
-const TARGET_ANIMATED = 480 * 1024;
+const STICKER_SIZE = 416;
+const TARGET_ANIMATED = 950 * 1024;
 const TARGET_STATIC = 280 * 1024;
 const WAVEFORM_BARS = 32;
 const FONT_SIZE = 48;
 const MAX_CHARS_PER_LINE = 13;
-const PACK_NAME = 'OPglobalBOT';
-const DEFAULT_PUBLISHER = 'ᴏɴᴇ ᴘɪᴇᴄᴇ ɢʟᴏʙᴀʟ ʙᴏᴛ';
+const PACK_NAME = '✦ 𝗠𝗶𝘇𝘂 💧';
+const DEFAULT_PUBLISHER = '';
 
 const IMAGE_EXT = {
   'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png',
@@ -58,7 +58,7 @@ const VIDEO_LEVELS = [
   { fps: 10, q: 1 },
   { fps: 8, q: 1 },
 ];
-const SHORTER_SECONDS = [8, 5];
+const SHORTER_SECONDS = [];
 
 const FONT_FILE = [
   'C:/Windows/Fonts/arialbd.ttf',
