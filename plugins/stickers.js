@@ -23,7 +23,7 @@ const MAX_VIDEO_DURATION = 30;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const STICKER_SIZE = 416;
 const TARGET_ANIMATED = 990 * 1024;
-const TARGET_STATIC = 498 * 1024;
+const TARGET_STATIC = 499 * 1024;
 const WAVEFORM_BARS = 32;
 const FONT_SIZE = 48;
 const MAX_CHARS_PER_LINE = 13;
@@ -48,23 +48,16 @@ const BASE_FILTER =
   `scale=w=${STICKER_SIZE}:h=${STICKER_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,` +
   `pad=width=${STICKER_SIZE}:height=${STICKER_SIZE}:x=(${STICKER_SIZE}-iw)/2:y=(${STICKER_SIZE}-ih)/2:color=0x00000000`;
 
-const IMAGE_QUALITY = [95, 80, 65, 50];
+const IMAGE_QUALITY = [100, 96, 92, 85, 75];
 
 const VIDEO_LEVELS = [
-  { fps: 30, q: 82 },
-  { fps: 24, q: 72 },
-  { fps: 20, q: 62 },
-  { fps: 18, q: 52 },
-  { fps: 16, q: 44 },
-  { fps: 15, q: 36 },
-  { fps: 14, q: 28 },
-  { fps: 12, q: 22 },
-  { fps: 12, q: 16 },
-  { fps: 10, q: 13 },
-  { fps: 10, q: 11 },
-  { fps: 9, q: 12 },
-  { fps: 9, q: 10 },
-  { fps: 8, q: 10 },
+  { fps: 30, q: 100 }, { fps: 30, q: 98 }, { fps: 30, q: 96 }, { fps: 30, q: 94 },
+  { fps: 30, q: 92 }, { fps: 30, q: 90 }, { fps: 30, q: 88 }, { fps: 30, q: 85 },
+  { fps: 30, q: 82 }, { fps: 28, q: 78 }, { fps: 25, q: 74 }, { fps: 24, q: 70 },
+  { fps: 22, q: 65 }, { fps: 20, q: 60 }, { fps: 18, q: 55 }, { fps: 18, q: 50 },
+  { fps: 16, q: 45 }, { fps: 16, q: 40 }, { fps: 15, q: 35 }, { fps: 14, q: 28 },
+  { fps: 12, q: 22 }, { fps: 12, q: 16 }, { fps: 10, q: 13 }, { fps: 10, q: 11 },
+  { fps: 9, q: 12 }, { fps: 9, q: 10 }, { fps: 8, q: 10 },
 ];
 const SHORTER_SECONDS = [];
 
@@ -199,12 +192,12 @@ async function downloadMedia(content, type) {
   }
 }
 
-async function convertToWebP(input, isVideo, overlayText, canShorten, preFilter = null) {
+async function convertToWebP(input, isVideo, overlayText, canShorten, preFilter = null, durationSec = 99) {
   const output = filepathTemp('stk_out', '.webp');
-  const target = isVideo ? TARGET_ANIMATED : TARGET_STATIC;
+  const target = isVideo ? ((typeof durationSec !== "undefined" && durationSec <= 20) ? 998 * 1024 : TARGET_ANIMATED) : TARGET_STATIC;
   const levels = isVideo ? VIDEO_LEVELS.length : IMAGE_QUALITY.length;
   const textPart = overlayText ? `,${buildDrawtextFilter(overlayText)}` : '';
-  const base = preFilter ? `${preFilter},${BASE_FILTER}` : BASE_FILTER;
+  const sz = (isVideo && typeof durationSec !== "undefined" && durationSec <= 20) ? 512 : STICKER_SIZE; const bf = BASE_FILTER.replaceAll(String(STICKER_SIZE), String(sz)); const base = preFilter ? `${preFilter},${BASE_FILTER}` : bf;
   let best = null;
 
   try {
@@ -276,7 +269,7 @@ async function extractAudio(input, seconds) {
   try {
     await runFfmpeg(input, [
       '-vn', '-map', '0:a:0', '-af', 'aresample=48000:async=1:first_pts=0',
-      '-t', String(duration), '-c:a', 'libopus', '-b:a', '48k',
+      '-t', String(duration), '-c:a', 'libopus', '-b:a', '64k',
       '-ac', '1', '-ar', '48000', '-application', 'audio', '-map_metadata', '-1',
     ], output, 'ogg');
     const audio = await fs.readFile(output);
@@ -325,7 +318,7 @@ async function makeAndSendSticker({ sock, message, reply, input, isVideo, overla
   const jid = message.key.remoteJid;
   const audioJob = withSound ? extractAudio(input, seconds) : null;
   const webpBuffer = await convertToWebP(
-    input, isVideo, overlayText, !withSound, preFilter,
+    input, isVideo, overlayText, !withSound, preFilter, seconds || 99,
   ).finally(() => audioJob);
   const sound = await audioJob;
   const sticker = await addExifMetadata(webpBuffer, creatorName);
