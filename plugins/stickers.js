@@ -22,8 +22,8 @@ const DOWNLOAD_TIMEOUT = 2 * 60 * 1000;
 const MAX_VIDEO_DURATION = 30;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const STICKER_SIZE = 416;
-const TARGET_ANIMATED = 950 * 1024;
-const TARGET_STATIC = 280 * 1024;
+const TARGET_ANIMATED = 990 * 1024;
+const TARGET_STATIC = 498 * 1024;
 const WAVEFORM_BARS = 32;
 const FONT_SIZE = 48;
 const MAX_CHARS_PER_LINE = 13;
@@ -48,15 +48,23 @@ const BASE_FILTER =
   `scale=w=${STICKER_SIZE}:h=${STICKER_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,` +
   `pad=width=${STICKER_SIZE}:height=${STICKER_SIZE}:x=(${STICKER_SIZE}-iw)/2:y=(${STICKER_SIZE}-ih)/2:color=0x00000000`;
 
-const IMAGE_QUALITY = [80, 60, 40, 25];
+const IMAGE_QUALITY = [95, 80, 65, 50];
 
 const VIDEO_LEVELS = [
-  { fps: 15, q: 40 },
-  { fps: 15, q: 18 },
-  { fps: 12, q: 8 },
-  { fps: 12, q: 2 },
-  { fps: 10, q: 1 },
-  { fps: 8, q: 1 },
+  { fps: 30, q: 82 },
+  { fps: 24, q: 72 },
+  { fps: 20, q: 62 },
+  { fps: 18, q: 52 },
+  { fps: 16, q: 44 },
+  { fps: 15, q: 36 },
+  { fps: 14, q: 28 },
+  { fps: 12, q: 22 },
+  { fps: 12, q: 16 },
+  { fps: 10, q: 13 },
+  { fps: 10, q: 11 },
+  { fps: 9, q: 12 },
+  { fps: 9, q: 10 },
+  { fps: 8, q: 10 },
 ];
 const SHORTER_SECONDS = [];
 
