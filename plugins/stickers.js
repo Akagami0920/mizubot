@@ -194,24 +194,40 @@ async function downloadMedia(content, type) {
 
 async function convertToWebP(input, isVideo, overlayText, canShorten, preFilter = null, durationSec = 99) {
   const output = filepathTemp('stk_out', '.webp');
-  const target = isVideo ? ((typeof durationSec !== "undefined" && durationSec <= 20) ? 998 * 1024 : TARGET_ANIMATED) : TARGET_STATIC;
+  const target = isVideo ? 998 * 1024 : TARGET_STATIC;
   const levels = isVideo ? VIDEO_LEVELS.length : IMAGE_QUALITY.length;
   const textPart = overlayText ? `,${buildDrawtextFilter(overlayText)}` : '';
-  const sz = (isVideo && typeof durationSec !== "undefined" && durationSec <= 20) ? 512 : STICKER_SIZE; const bf = BASE_FILTER.replaceAll(String(STICKER_SIZE), String(sz)); const base = preFilter ? `${preFilter},${BASE_FILTER}` : bf;
+  const SIZES = !isVideo ? new Array(512) : (durationSec <= 15 ? new Array(512, 480, 448) : (durationSec <= 23 ? new Array(480, 448, 416, 384) : new Array(416, 384, 352)));
   let best = null;
+  let bestOk = null;
 
   try {
-    for (let level = 0; level < levels; level++) {
-      const filter = isVideo ? `${base},fps=${VIDEO_LEVELS[level].fps}${textPart}` : `${base}${textPart}`;
-      await runFfmpeg(input, isVideo ? videoOpts(level) : imageOpts(level), output, 'webp', filter);
-      const result = await fs.readFile(output);
-      if (result.length <= target) return result;
-      if (!best || result.length < best.length) best = result;
-      if (isVideo && result.length > target * 1.8 && level + 2 < levels) level++;
+    for (const sz of SIZES) {
+      const bf = BASE_FILTER.replaceAll(String(STICKER_SIZE), String(sz));
+      const base = preFilter ? `${preFilter},${bf}` : bf;
+      let lo = 0, hi = levels - 1;
+      while (lo <= hi) {
+        const level = (lo + hi) >> 1;
+        const filter = isVideo ? `${base},fps=${VIDEO_LEVELS[level].fps}${textPart}` : `${base}${textPart}`;
+        await runFfmpeg(input, isVideo ? videoOpts(level) : imageOpts(level), output, 'webp', filter);
+        const result = await fs.readFile(output);
+        if (!best || result.length < best.length) best = result;
+        if (result.length <= target) {
+          if (!bestOk || result.length > bestOk.length) bestOk = result;
+          if (result.length >= target - 25 * 1024) return result;
+          hi = level - 1;
+        } else {
+          lo = level + 1;
+        }
+      }
+      if (bestOk && bestOk.length >= target - 30 * 1024) return bestOk;
     }
+    if (bestOk) return bestOk;
     if (isVideo && canShorten) {
       const last = VIDEO_LEVELS.length - 1;
-      const filter = `${base},fps=${VIDEO_LEVELS[last].fps}${textPart}`;
+      const bfLast = BASE_FILTER.replaceAll(String(STICKER_SIZE), String(SIZES.at(-1)));
+      const baseLast = preFilter ? `${preFilter},${bfLast}` : bfLast;
+      const filter = `${baseLast},fps=${VIDEO_LEVELS[last].fps}${textPart}`;
       for (const seconds of SHORTER_SECONDS) {
         await runFfmpeg(input, videoOpts(last, seconds), output, 'webp', filter);
         const result = await fs.readFile(output);
@@ -241,7 +257,7 @@ function oggOpusDuration(buf) {
 async function audioWaveform(oggPath) {
   const pcmPath = filepathTemp('stk_pcm', '.pcm');
   try {
-    await runFfmpeg(oggPath, ['-f', 's16le', '-ac', '1', '-ar', '8000'], pcmPath);
+    await runFfmpeg(oggPath, ['-f', 's16le', '-ac', '2', '-ar', '8000'], pcmPath);
     const pcm = await fs.readFile(pcmPath);
     const samples = pcm.length >> 1;
     if (!samples) return null;
@@ -269,8 +285,8 @@ async function extractAudio(input, seconds) {
   try {
     await runFfmpeg(input, [
       '-vn', '-map', '0:a:0', '-af', 'aresample=48000:async=1:first_pts=0',
-      '-t', String(duration), '-c:a', 'libopus', '-b:a', '64k',
-      '-ac', '1', '-ar', '48000', '-application', 'audio', '-map_metadata', '-1',
+      '-t', String(duration), '-c:a', 'libopus', '-b:a', '256k', '-compression_level', '10', '-vbr', 'on',
+      '-ac', '2', '-ar', '48000', '-application', 'audio', '-map_metadata', '-1',
     ], output, 'ogg');
     const audio = await fs.readFile(output);
     const real = oggOpusDuration(audio);
